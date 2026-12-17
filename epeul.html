@@ -34,16 +34,16 @@
   .copy p{position:relative;margin:0 0 1.4cqw}
   .copy .cover{inset:-.5cqw -1cqw}
   /* 05 로고 화면: 선이 일정한 간격으로 그려지고, 글자가 서서히 나타남 */
-  .logo{position:relative;background:#fff;overflow:hidden}
+  .logo{position:relative;background:#fff;overflow:hidden;container-type:inline-size}
   .logo .top{position:absolute;inset:0;width:100%;height:100%}
-  .logo .fx{position:absolute;height:auto;opacity:0;transition:opacity .9s ease}
-  .logo .ln{position:absolute;background:#dcdcdc;transition:transform .7s cubic-bezier(.25,.6,.3,1)}
-  .logo .v{width:1px;transform:scaleY(0);transform-origin:top}
-  .logo .h{height:1px;transform:scaleX(0);transform-origin:left}
+  .logo .fx{position:absolute;height:auto;opacity:0;transition:opacity 1.8s cubic-bezier(.45,0,.25,1)}
+  .logo .ln{position:absolute;background:#ececec;opacity:0;transition:transform 1.8s cubic-bezier(.45,0,.2,1),opacity 1.2s ease}
+  .logo .v{width:.1042cqw;transform:scaleY(0);transform-origin:top}
+  .logo .h{height:.1042cqw;transform:scaleX(0);transform-origin:left}
   .logo.play .v{transform:scaleY(1)}
   .logo.play .h{transform:scaleX(1)}
-  .logo.play .ln{transition-delay:calc(var(--i) * .15s)}
-  .logo.play .fx{opacity:1;transition-delay:calc(1.6s + var(--d) * .45s)}
+  .logo.play .ln{opacity:1;transition-delay:calc(var(--i) * .22s)}
+  .logo.play .fx{opacity:1;transition-delay:calc(1.9s + var(--d) * .55s)}
   .strip div{height:1.45cqw;white-space:pre}
   .strip .dim{opacity:.3}
   /* 마지막 이미지의 위쪽 QR 자리에 투명 링크 */
