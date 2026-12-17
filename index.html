@@ -76,7 +76,7 @@
 <div class="block names">
   <div data-hover="INFO">MEMINSEO</div>
   <div data-hover="PROJECT01" onclick="location.href='epeul.html'">@EPEULSTUDIO</div>
-  <div data-hover="PROJECT02">KIM&amp;JESSIE</div>
+  <div data-hover="PROJECT02" onclick="location.href='jessie.html'">KIM&amp;JESSIE</div>
 </div>
 
 <p class="edge port">PORTFOLIO</p>
@@ -85,7 +85,7 @@
 <section class="about" aria-label="About">
   <div class="spc"></div>
   <div class="blk"><p class="lead" data-d>장면을 설계하고 이미지로 완성하는 비주얼 디자이너 이민서입니다</p></div>
-  <div class="blk"><p class="rest" data-d>뮤직비디오 연출과 조감독 경험을 통해 기획부터&#10;촬영, 편집까지 실사 제작 과정을 익혔으며, 3D와 모션 작업도 직접 다룹니다.&#10;콘셉트에 이야기와 설정을 더하는 걸 좋아하고,&#10;최근에는 브랜드의 이야기가 제품과 공간에서 어떤 이미지로 드러날 수 있는지에 관심을 두고 있습니다.</p></div>
+  <div class="blk"><p class="rest"><span data-d data-delay="0" data-dur="800">뮤직비디오 연출과 조감독 경험을 통해 기획부터</span><span data-d data-delay="180" data-dur="800">촬영, 편집까지 실사 제작 과정을 익혔으며, 3D와 모션 작업도 직접 다룹니다.</span><span data-d data-delay="360" data-dur="800">콘셉트에 이야기와 설정을 더하는 걸 좋아하고,</span><span data-d data-delay="540" data-dur="800">최근에는 브랜드의 이야기가 제품과 공간에서 어떤 이미지로 드러날 수 있는지에 관심을 두고 있습니다.</span></p></div>
   <div class="blk"><div class="sep" data-d>· — · ·  — —  · · —</div></div>
   <div class="blk"><div class="row"><div class="lab" data-d>Contact</div><div class="cnt"><div><a data-d href="mailto:meminseo27@gmail.com">meminseo27@gmail.com</a></div></div></div></div>
   <div class="blk"><div class="sep" data-d>— · —  · · ·  — · · —</div></div>
@@ -160,9 +160,11 @@ document.fonts.ready.then(() => {
 
     // 처음에는 모음을 뺀 글자만 빽빽하게 모여 있음
     const first = letters.filter(s => !"AEIOU".includes(s.textContent));
-    let x = mid - first.reduce((w, s) => w + s.offsetWidth, 0) / 2;
+    // 위치는 모두 화면 기준(getBoundingClientRect)으로 계산: 모스부호 줄과 글자 줄의 기준이 달라 어긋나는 일이 없게
+    const W = s => widths[letters.indexOf(s)], L = s => lefts[letters.indexOf(s)];
+    let x = mid - first.reduce((w, s) => w + W(s), 0) / 2;
     const from = new Map(first.map(s => {
-      const dx = x - s.offsetLeft; x += s.offsetWidth; return [s, dx];
+      const dx = x - L(s); x += W(s); return [s, dx];
     }));
 
     // 컷마다 자음이 몇 개씩 나타남 (순서는 섞고, 컷에는 고르게 나눔)
@@ -172,11 +174,11 @@ document.fonts.ready.then(() => {
 
     // 모스부호는 제자리에서 개수만 줄어듦. 자음이 들어설 자리는 먼저 비움
     shuffle(marks.filter(m => m.textContent !== " ")).forEach((mark, n, order) => {
-      const left = mark.offsetLeft, right = left + mark.offsetWidth;
+      const mr = mark.getBoundingClientRect(), left = mr.left, right = mr.right;
       let gone = tickOf(order, n);
       first.forEach(s => {
-        const l = s.offsetLeft + from.get(s);
-        if (left < l + s.offsetWidth && right > l) gone = Math.min(gone, show.get(s));
+        const l = L(s) + from.get(s);
+        if (left < l + W(s) && right > l) gone = Math.min(gone, show.get(s));
       });
       stopMotion(mark, t => ({opacity: t < gone ? 1 : 0}), start);
     });
@@ -305,7 +307,7 @@ const openAbout = () => {
   });
   placeName();
   decode(port, "CLOSE", "in");
-  blocks.forEach((b, i) => later(() => b.forEach(l => { l._shown = true; decode(l, l.dataset.t, "in"); }), 500 + i * STEP));
+  blocks.forEach((b, i) => later(() => b.forEach(l => later(() => { l._shown = true; decode(l, l.dataset.t, "in", null, +l.dataset.dur || 0); }, +l.dataset.delay || 0)), 500 + i * STEP));
 };
 
 const OUT = 450;   // 닫을 때 내용이 한꺼번에 사라지는 시간

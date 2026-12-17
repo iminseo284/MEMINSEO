@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIM&amp;JESSIE</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#fff;color:#7c7c7c;font:500 max(11px,.833vw)/1.4 "Futura","Futura-Medium","Jost",sans-serif;letter-spacing:-.03em}
+  /* 상단 글자는 화면에 고정. 어떤 배경 위에서도 보이도록 색을 반전 */
+  header{position:fixed;z-index:10;left:0;right:0;top:0;height:2.917vw;pointer-events:none;mix-blend-mode:difference}
+  header a{position:absolute;right:3.333vw;top:.833vw;color:#fff;text-decoration:none;white-space:nowrap;pointer-events:auto}
+  main{width:76vw;margin:0 auto;padding:2.917vw 0 .972vw}
+  main > *{display:block;width:100%}
+  main img{height:auto}
+  /* 영상: 오른쪽 아래 스피커 아이콘 */
+  .video{position:relative;aspect-ratio:1920/1080;background:#eee}
+  .video video{display:block;width:100%;height:100%;object-fit:cover}
+  .volume{position:absolute;right:1.2vw;bottom:1.2vw;display:flex;filter:drop-shadow(0 0 4px #000a)}
+  .volume button{border:0;background:none;cursor:pointer;display:flex;width:max(12px,1.1vw)}
+  .volume svg{width:100%;height:auto;fill:#fff}
+  /* 작품 소개 글 */
+  .info{position:relative;aspect-ratio:1920/564;container-type:inline-size;background:#fff}
+  .info p{position:absolute;left:9.844%;white-space:nowrap;color:#7c7c7c;font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:400;line-height:1.4}
+  .info .t{top:16.49%;font-size:1.458cqw;letter-spacing:-.029em}
+  .info .a,.info .b,.info .c{font-size:1.25cqw;letter-spacing:-.02em}
+  .info .a{top:31.38%}
+  .info .b{top:57.45%}
+  .info .c{top:77.48%}
+  .gap{height:0;padding-bottom:3.02%}
+</style>
+</head>
+<body>
+<header><a href="index.html">KIM&amp;JESSIE</a></header>
+<main>
+  <img src="media/jessie/01-header.jpg" width="1920" height="475" alt="KIM &amp; JESSIE">
+  <div class="video"><video src="media/jessie/web/01.mp4" autoplay muted loop playsinline onerror="this.remove()"></video></div>
+  <div class="info">
+    <p class="t">KIM &amp; JESSIE — M83</p>
+    <p class="a">A narrative music video.<br>Directed and edited by Minseo Lee<br>Starring Seowon Kim and Sangyu Park</p>
+    <p class="b">Shot on the Panasonic LUMIX S1H<br>Additional footage shot on the Sony DCR-TRV900</p>
+    <p class="c">Creative Concept 2026 ©</p>
+  </div>
+  <img src="media/jessie/03-grid.jpg" width="1920" height="1650" alt="KIM &amp; JESSIE 장면" loading="lazy">
+  <div class="gap"></div>
+  <img src="media/jessie/04-concept.jpg" width="1920" height="845" alt="KIM &amp; JESSIE 콘셉트 메시지" loading="lazy">
+  <img src="media/jessie/05-still.jpg" width="1920" height="1100" alt="THEY HAVE A SECRET WORLD IN THE TWILIGHT THEY'RE CRAZY 'BOUT ROMANCE AND ILLUSIONS" loading="lazy">
+  <img src="media/jessie/06-credits.jpg" width="1920" height="786" alt="KIM &amp; JESSIE 크레딧" loading="lazy">
+</main>
+<script>
+// 영상: 소리를 켜 보고, 브라우저가 막으면 첫 클릭·키 입력 때 켬. 스피커 아이콘으로 끄고 켤 수 있음
+(() => {
+  const v = document.querySelector(".video video");
+  if (!v) return;
+  const box = document.createElement("div");
+  box.className = "volume";
+  box.innerHTML = '<button type="button" aria-label="소리"></button>';
+  const button = box.firstChild;
+  v.after(box);
+  const speaker = '<path d="M143 148H213L298 69Q323 55 323 80V374Q323 397 298 385L213 306H143Q116 306 116 278V176Q116 148 143 148Z"/>';
+  const line = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round"/>`;
+  let userOff = false, unlocked = false, justUnlocked = false;
+  const draw = () => button.innerHTML = `<svg viewBox="110 55 370 345">${speaker}${v.muted
+    ? line("M373 185L457 269M457 185L373 269") : line("M366 180Q389 200 389 227Q389 254 366 274")}</svg>`;
+  const apply = () => { v.muted = !unlocked || userOff; draw(); };
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true; justUnlocked = true; setTimeout(() => justUnlocked = false, 0);
+    apply(); v.play().catch(() => {});
+  };
+  ["pointerdown", "keydown", "touchstart"].forEach(t => addEventListener(t, unlock, {capture: true}));
+  button.onclick = () => { if (justUnlocked) return; userOff = !userOff; apply(); };
+  (async () => {
+    v.muted = false;
+    try { await v.play(); unlocked = true; } catch (e) { v.muted = true; v.play().catch(() => {}); }
+    draw();
+  })();
+  // 화면에 안 보일 땐 멈춤 (화면에 거의 들어오면 처음부터 재생)
+  let armed = true;
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { if (armed){ armed = false; v.currentTime = 0; } v.play().catch(() => {}); }
+    else { v.pause(); armed = true; }
+  }, {threshold: [0, .5]}).observe(v);
+})();
+</script>
+</body>
+</html>
