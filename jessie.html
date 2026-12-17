@@ -17,9 +17,19 @@
   /* 영상: 오른쪽 아래 스피커 아이콘 */
   .video{position:relative;aspect-ratio:1920/1080;background:#eee}
   .video video{display:block;width:100%;height:100%;object-fit:cover}
-  .volume{position:absolute;right:1.2vw;bottom:1.2vw;display:flex;filter:drop-shadow(0 0 4px #000a)}
+  .volume{position:absolute;right:1.2vw;bottom:1.2vw;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 0 4px #000a)}
+  /* 세로 소리 바: 스피커에 마우스를 올리면 위로 나타남. 위로 올리면 커지고 내리면 작아짐 */
+  .vol{width:max(12px,1.1vw);height:0;opacity:0;overflow:hidden;display:flex;justify-content:center;cursor:pointer;touch-action:none;transition:height .2s,opacity .2s,margin .2s}
+  .volume:hover .vol,.volume.drag .vol{height:84px;opacity:1;margin-bottom:8px}
+  .vol i{position:relative;width:2px;height:100%;background:rgba(255,255,255,.3)}
+  .vol b{position:absolute;left:0;right:0;bottom:0;height:0;background:#fff}
   .volume button{border:0;background:none;cursor:pointer;display:flex;width:max(12px,1.1vw)}
   .volume svg{width:100%;height:auto;fill:#fff}
+  /* 타임라인 바: 영상 맨 아래의 얇은 선. 마우스를 올리면 살짝 굵어짐 */
+  .bar{position:absolute;left:0;right:0;bottom:0;height:16px;cursor:pointer;touch-action:none}
+  .bar i{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.3);transition:height .2s}
+  .bar b{position:absolute;left:0;bottom:0;height:2px;width:0;background:#fff;transition:height .2s}
+  .bar:hover i,.bar:hover b,.bar.drag i,.bar.drag b{height:4px}
   /* 작품 소개 글 */
   .info{position:relative;aspect-ratio:1920/564;container-type:inline-size;background:#fff}
   .info p{position:absolute;left:9.844%;white-space:nowrap;color:#7c7c7c;font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:400;line-height:1.4}
@@ -34,7 +44,6 @@
 <body>
 <header><a href="index.html">KIM&amp;JESSIE</a></header>
 <main>
-  <img src="media/jessie/01-header.jpg" width="1920" height="475" alt="KIM &amp; JESSIE">
   <div class="video"><video src="media/jessie/web/01.mp4" autoplay muted loop playsinline onerror="this.remove()"></video></div>
   <div class="info">
     <p class="t">KIM &amp; JESSIE — M83</p>
@@ -55,22 +64,57 @@
   if (!v) return;
   const box = document.createElement("div");
   box.className = "volume";
-  box.innerHTML = '<button type="button" aria-label="소리"></button>';
-  const button = box.firstChild;
+  box.innerHTML = '<div class="vol"><i><b></b></i></div><button type="button" aria-label="소리"></button>';
+  const button = box.lastChild, vol = box.firstChild, level = vol.querySelector("b");
   v.after(box);
+  // 화면을 누르면 정지, 다시 누르면 재생
+  let paused = false;
+  v.style.cursor = "pointer";
+  v.onclick = () => { paused = !paused; paused ? v.pause() : v.play().catch(() => {}); };
+  // 타임라인 바: 클릭하거나 끌어서 이동
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  bar.innerHTML = "<i></i><b></b>";
+  v.after(bar);
+  const fill = bar.querySelector("b");
+  const show = () => { if (v.duration) fill.style.width = (v.currentTime / v.duration * 100) + "%"; };
+  const seek = e => {
+    const r = bar.getBoundingClientRect();
+    v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration;
+    show();
+  };
+  let dragging = false;
+  bar.addEventListener("pointerdown", e => { dragging = true; bar.classList.add("drag"); bar.setPointerCapture(e.pointerId); seek(e); });
+  bar.addEventListener("pointermove", e => { if (dragging) seek(e); });
+  const end = () => { dragging = false; bar.classList.remove("drag"); };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  const loop = () => { if (!dragging) show(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
   const speaker = '<path d="M143 148H213L298 69Q323 55 323 80V374Q323 397 298 385L213 306H143Q116 306 116 278V176Q116 148 143 148Z"/>';
   const line = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round"/>`;
   let userOff = false, unlocked = false, justUnlocked = false;
-  const draw = () => button.innerHTML = `<svg viewBox="110 55 370 345">${speaker}${v.muted
-    ? line("M373 185L457 269M457 185L373 269") : line("M366 180Q389 200 389 227Q389 254 366 274")}</svg>`;
+  const draw = () => { level.style.height = (v.muted ? 0 : v.volume * 100) + "%"; button.innerHTML = `<svg viewBox="110 55 370 345">${speaker}${v.muted || v.volume === 0
+    ? line("M373 185L457 269M457 185L373 269") : line("M366 180Q389 200 389 227Q389 254 366 274")}</svg>`; };
   const apply = () => { v.muted = !unlocked || userOff; draw(); };
   const unlock = () => {
     if (unlocked) return;
     unlocked = true; justUnlocked = true; setTimeout(() => justUnlocked = false, 0);
-    apply(); v.play().catch(() => {});
+    apply(); if (!paused) v.play().catch(() => {});
   };
   ["pointerdown", "keydown", "touchstart"].forEach(t => addEventListener(t, unlock, {capture: true}));
   button.onclick = () => { if (justUnlocked) return; userOff = !userOff; apply(); };
+  v.volume = .3;   // 기본 소리 크기 30%
+  // 세로 소리 바: 누르거나 끌어서 조절
+  const setLevel = e => {
+    const r = vol.getBoundingClientRect();
+    v.volume = Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height));
+    userOff = false; apply();
+  };
+  let vdrag = false;
+  vol.addEventListener("pointerdown", e => { vdrag = true; box.classList.add("drag"); vol.setPointerCapture(e.pointerId); setLevel(e); });
+  vol.addEventListener("pointermove", e => { if (vdrag) setLevel(e); });
+  const vend = () => { vdrag = false; box.classList.remove("drag"); };
+  vol.addEventListener("pointerup", vend); vol.addEventListener("pointercancel", vend);
   (async () => {
     v.muted = false;
     try { await v.play(); unlocked = true; } catch (e) { v.muted = true; v.play().catch(() => {}); }
@@ -79,7 +123,7 @@
   // 화면에 안 보일 땐 멈춤 (화면에 거의 들어오면 처음부터 재생)
   let armed = true;
   new IntersectionObserver(([e]) => {
-    if (e.isIntersecting) { if (armed){ armed = false; v.currentTime = 0; } v.play().catch(() => {}); }
+    if (e.isIntersecting) { if (armed){ armed = false; v.currentTime = 0; } if (!paused) v.play().catch(() => {}); }
     else { v.pause(); armed = true; }
   }, {threshold: [0, .5]}).observe(v);
 })();

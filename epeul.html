@@ -18,6 +18,11 @@
   .home{right:3.333vw;text-decoration:none;pointer-events:auto}
   main{width:76vw;margin:0 auto;padding:2.917vw 0 .972vw}
   /* 1번 영상: 흰색 스피커 아이콘 + 볼륨 바 */
+  /* 영상 맨 아래의 얇은 타임라인 바 */
+  .bar{position:absolute;left:0;right:0;bottom:0;height:16px;cursor:pointer;touch-action:none}
+  .bar i{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.3);transition:height .2s}
+  .bar b{position:absolute;left:0;bottom:0;height:2px;width:0;background:#fff;transition:height .2s}
+  .bar:hover i,.bar:hover b,.bar.drag i,.bar.drag b{height:4px}
   .volume{position:absolute;right:1.2vw;bottom:1.2vw;display:flex;align-items:center;gap:8px;filter:drop-shadow(0 0 4px #000a)}
   .volume button{border:0;background:none;cursor:pointer;display:flex;width:max(12px,1.1vw)}
   .volume svg{width:100%;height:auto;fill:#fff}
@@ -134,7 +139,7 @@ addEventListener("scroll", applyVolume, {passive:true});
 addEventListener("resize", applyVolume);
 setInterval(applyVolume, 200);
 // 두 영상 모두 같은 스피커 아이콘. 화면 클릭 정지/재생은 1번 영상만
-const controls = videos.map((v, i) => volumeControl(v, i === 0, i));
+const controls = videos.map((v, i) => volumeControl(v, true, i));
 sync();
 applyVolume();
 // 처음부터 소리 켜기를 시도. 브라우저가 막으면(주소로 바로 들어온 경우 등) 첫 클릭·키 입력 때 켜짐
@@ -145,6 +150,27 @@ videos.forEach(async (v, i) => {
   catch(e){ v.muted = true; v.play().catch(() => {}); }
   applyVolume(); sync();
 });
+
+function addBar(v){
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  bar.innerHTML = "<i></i><b></b>";
+  v.after(bar);
+  const fill = bar.querySelector("b");
+  const show = () => { if (v.duration) fill.style.width = (v.currentTime / v.duration * 100) + "%"; };
+  const seek = e => {
+    const r = bar.getBoundingClientRect();
+    v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration;
+    show();
+  };
+  let dragging = false;
+  bar.addEventListener("pointerdown", e => { dragging = true; bar.classList.add("drag"); bar.setPointerCapture(e.pointerId); seek(e); });
+  bar.addEventListener("pointermove", e => { if (dragging) seek(e); });
+  const end = () => { dragging = false; bar.classList.remove("drag"); };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  const loop = () => { if (!dragging) show(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
 
 function volumeControl(v, clickToPause, idx){
   const speaker = '<path d="M143 148H213L298 69Q323 55 323 80V374Q323 397 298 385L213 306H143Q116 306 116 278V176Q116 148 143 148Z"/>';
@@ -165,6 +191,7 @@ function volumeControl(v, clickToPause, idx){
     v.onclick = () => { if (v.paused){ v.dataset.paused = ""; v.play(); } else { v.dataset.paused = "1"; v.pause(); } };
   }
   v.after(box);
+  addBar(v);
   return () => {
     button.innerHTML = `<svg viewBox="110 55 370 345">${speaker}${v.muted
       ? line("M373 185L457 269M457 185L373 269") : line("M366 180Q389 200 389 227Q389 254 366 274")}</svg>`;
