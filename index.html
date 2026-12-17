@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 PORTFOLIO</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{background:#fff;color:#ccc;font:500 24px/1.4 "Futura","Futura-Medium","Jost",sans-serif;letter-spacing:-.72px}
+  .edge{position:fixed;left:50%;font-size:14px;letter-spacing:-.42px;white-space:nowrap}
+  .year{top:23px;transform:translateX(-50%)}
+  .port{bottom:24px;margin-left:-37px}
+  .block{position:fixed;left:0;right:0;text-align:center}
+  .block div{height:26px;line-height:26px;white-space:pre}
+  .morse{top:calc(50% - 46px)}
+  .names{top:calc(50% - 38px)}
+  .block span{display:inline-block;opacity:0}
+  /* 이름에 마우스를 올리면 그 줄만 바로 검정 */
+  .names div{width:max-content;margin:0 auto;cursor:pointer}
+  .names div:hover{color:#000}
+  /* 모션이 끝난 뒤, 마우스를 올리면 프로젝트 번호로 바뀜 */
+  /* position은 모션이 끝난 뒤에만: 모션 중에 주면 자음 위치 계산이 어긋남 */
+  .names.ready div{position:relative}
+  .names.ready div[data-hover]:hover span{visibility:hidden}
+  .names.ready div[data-hover]:hover::after{content:attr(data-hover);position:absolute;left:50%;top:0;transform:translateX(-50%)}
+  .morse span{opacity:1}
+</style>
+</head>
+<body>
+<p class="edge year">2026</p>
+
+<!-- MAIN1 -->
+<div class="block morse" aria-hidden="true">
+  <div>.-.. . . -- .. -. ... . ---</div>
+  <div>.--. --- .-. - .--. --- .-.. .. --- .----</div>
+  <div>.--. --- .-. - .--. --- .-.. .. --- ..---</div>
+</div>
+
+<!-- MAIN2 -->
+<div class="block names">
+  <div>MEMINSEO</div>
+  <div data-hover="PROJECT01" onclick="location.href='epeul.html'">@EPEULSTUDIO</div>
+  <div data-hover="PROJECT02">KIM&amp;JESSIE</div>
+</div>
+
+<p class="edge port">PORTFOLIO</p>
+
+<script>
+// ▼ 속도 조절 (단위: 밀리초)
+const HOLD = 800;     // 모스부호를 보여주는 시간
+const TICK = 70;      // 스톱모션 한 컷의 길이 (클수록 더 뚝뚝 끊김)
+const TICKS = 9;      // 모스부호가 글자로 바뀌기까지의 컷 수
+const REVEAL = 45;    // 뒤에서 자음이 벌어지는 한 컷의 길이
+const PAUSE = 100;    // 자음이 다 모인 뒤 잠깐 멈추는 시간
+
+// 벌어지는 순서: [줄 번호, 몇 번째 자음(0부터), 앞의 것 다음 몇 컷 뒤]
+const ORDER = [
+  [1,4,0],   // @EPEULSTUDIO 의 T → U
+  [0,0,2], // MEMINSEO 의 M → E
+  [2,3,1],  // KIM&JESSIE 의 J → E
+  [1,1,2], // P → EU
+  [2,0,1], // K → I
+  [0,3,1],  // S → EO
+  [1,5,2], // D → IO
+  [2,5,1], // S → IE
+  [0,1,2], // M → I
+  [1,0,1], // @ → E
+];
+const STAGGER = 110;  // 줄마다 늦게 시작하는 시간
+
+const SQUEEZE = TICK * TICKS;
+
+// 중간값 없이 컷 단위로 뚝뚝 바뀌는 애니메이션
+const stopMotion = (el, frame, delay) => el.animate(
+  Array.from({length:TICKS + 1}, (_, t) => ({...frame(t), offset:t / TICKS, easing:"steps(1, end)"})),
+  {delay, duration:SQUEEZE, fill:"forwards"});
+
+const split = el => {
+  el.innerHTML = "";
+  return [...el.dataset.text].map(ch => {
+    const s = document.createElement("span");
+    s.textContent = ch;
+    el.append(s);
+    return s;
+  });
+};
+
+document.fonts.ready.then(() => {
+  const morse = document.querySelectorAll(".morse div");
+  const lines = [];
+  document.querySelectorAll(".names div").forEach((line, i) => {
+    line.setAttribute("aria-label", line.textContent);
+    line.dataset.text = line.textContent;
+    morse[i].dataset.text = morse[i].textContent;
+    const marks = split(morse[i]), letters = split(line);
+    const start = HOLD + i * STAGGER;
+    const widths = letters.map(s => s.getBoundingClientRect().width);
+    const lefts = letters.map(s => s.getBoundingClientRect().left);
+    const mid = innerWidth / 2;
+
+    // 처음에는 모음을 뺀 글자만 빽빽하게 모여 있음
+    const first = letters.filter(s => !"AEIOU".includes(s.textContent));
+    let x = mid - first.reduce((w, s) => w + s.offsetWidth, 0) / 2;
+    const from = new Map(first.map(s => {
+      const dx = x - s.offsetLeft; x += s.offsetWidth; return [s, dx];
+    }));
+
+    // 컷마다 자음이 몇 개씩 나타남 (순서는 섞고, 컷에는 고르게 나눔)
+    const shuffle = list => [...list].sort(() => Math.random() - .5);
+    const tickOf = (order, n) => 1 + Math.floor(n * TICKS / order.length);
+    const show = new Map(shuffle(first).map((s, n, order) => [s, tickOf(order, n)]));
+
+    // 모스부호는 제자리에서 개수만 줄어듦. 자음이 들어설 자리는 먼저 비움
+    shuffle(marks.filter(m => m.textContent !== " ")).forEach((mark, n, order) => {
+      const left = mark.offsetLeft, right = left + mark.offsetWidth;
+      let gone = tickOf(order, n);
+      first.forEach(s => {
+        const l = s.offsetLeft + from.get(s);
+        if (left < l + s.offsetWidth && right > l) gone = Math.min(gone, show.get(s));
+      });
+      stopMotion(mark, t => ({opacity: t < gone ? 1 : 0}), start);
+    });
+
+    letters.forEach(s => {
+      if (from.has(s)) {
+        const x0 = from.get(s);
+        stopMotion(s, t => ({
+          opacity: t < show.get(s) ? 0 : 1,
+          transform: `translateX(${x0}px)`
+        }), start);
+      }
+    });
+
+    // 자음 하나에 뒤따르는 모음을 묶어 둠
+    const groups = [];
+    letters.forEach(s => from.has(s) ? groups.push([s]) : groups.at(-1).push(s));
+    lines.push({letters, widths, lefts, from, groups});
+  });
+
+  // 열린 자음만 모음 자리를 만들고, 줄은 항상 가운데 정렬
+  const draw = ({letters, widths, lefts, from}, shown) => {
+    const total = letters.reduce((w, s, n) => w + (shown.has(s) ? widths[n] : 0), 0);
+    let x = innerWidth / 2 - total / 2;
+    letters.forEach((s, n) => {
+      s.getAnimations().forEach(a => a.cancel());
+      s.style.opacity = shown.has(s) ? 1 : 0;
+      if (shown.has(s)) { s.style.transform = `translateX(${x - lefts[n]}px)`; x += widths[n]; }
+    });
+  };
+
+  let time = HOLD + 2 * STAGGER + SQUEEZE + PAUSE;
+  const shown = lines.map(l => new Set(l.from.keys()));
+  ORDER.forEach(([i, c, wait]) => {
+    time += wait * REVEAL;
+    setTimeout(() => {
+      lines[i].groups[c].forEach(s => shown[i].add(s));
+      draw(lines[i], shown[i]);
+    }, time);
+  });
+  setTimeout(() => document.querySelector(".names").classList.add("ready"), time);
+});
+</script>
+</body>
+</html>
