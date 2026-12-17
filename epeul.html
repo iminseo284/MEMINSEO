@@ -33,6 +33,17 @@
   .copy{position:absolute;z-index:1;top:3.9%;left:32.708%;width:54.375%;color:#8f8f8f;font:300 .86cqw/1.62 "Pretendard","Inter","Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.01em;word-break:keep-all}
   .copy p{position:relative;margin:0 0 1.4cqw}
   .copy .cover{inset:-.5cqw -1cqw}
+  /* 05 로고 화면: 선이 일정한 간격으로 그려지고, 글자가 서서히 나타남 */
+  .logo{position:relative;background:#fff;overflow:hidden}
+  .logo .top{position:absolute;inset:0;width:100%;height:100%}
+  .logo .fx{position:absolute;height:auto;opacity:0;transition:opacity .9s ease}
+  .logo .ln{position:absolute;background:#dcdcdc;transition:transform .7s cubic-bezier(.25,.6,.3,1)}
+  .logo .v{width:1px;transform:scaleY(0);transform-origin:top}
+  .logo .h{height:1px;transform:scaleX(0);transform-origin:left}
+  .logo.play .v{transform:scaleY(1)}
+  .logo.play .h{transform:scaleX(1)}
+  .logo.play .ln{transition-delay:calc(var(--i) * .15s)}
+  .logo.play .fx{opacity:1;transition-delay:calc(1.6s + var(--d) * .45s)}
   .strip div{height:1.45cqw;white-space:pre}
   .strip .dim{opacity:.3}
   /* 마지막 이미지의 위쪽 QR 자리에 투명 링크 */
@@ -56,7 +67,7 @@
 <div class="strip" aria-label="EPEUL© Every person encounters underlying lines. Stay firm in the moment of fading."><div></div><div></div></div>
 <img src="media/epeul/03-clean.jpg?v=2" width="1920" height="2402" alt="EPEUL 프로젝트 03"><div class="copy"><p lang="en">EPEUL is a virtual VJ artist who brings music and visuals together. Visitors receive an invitation to MIBALHWA HOUSE, an online exhibition where they experience four tracks from MOOEEMEE alongside their visuals. Inspired by the saying “No flower stays red for ten days” (花無十日紅),<br>the exhibition draws attention to the leaves that remain after the flowers fade, inviting visitors to reflect on what quietly sustains them.<i class="cover"></i></p><p lang="ko">이플[EPEUL]은 음악과 영상을 결합하는 가상 VJ 아티스트입니다. 관람자는 초대장을 받아 온라인 전시 웹사이트 ‘미발화 하우스’에 입장하고,<br>앨범 《무의미(MOOEEMEE)》의 네 곡을 영상과 함께 감상합니다. ‘열흘 붉은 꽃은 없다’는 뜻의 화무십일홍(花無十日紅)에서 출발한 전시는 꽃이 진 뒤에도 남아 있는 잎에 주목하며, 나를 묵묵히 지탱해 주는 것이 무엇인지 돌아보게 합니다.<i class="cover"></i></p></div></div>
   <video class="gif" src="media/epeul/web/04.mp4" width="1920" height="1284" aria-label="EPEUL 프로젝트 04" autoplay muted loop playsinline></video>
-  <img src="media/epeul/05.jpg" width="1920" height="1282" alt="EPEUL 프로젝트 05" loading="lazy">
+  <div class="logo" role="img" aria-label="EPEUL 로고 디자인. Before the flower, there was a leaf." style="aspect-ratio:1920/1282"><img class="top" src="media/epeul/logo/top.png" alt="" width="1920" height="1282" loading="lazy"><img class="fx leaf" src="media/epeul/logo/leaf.svg" alt="" style="left:37.812%;top:49.345%;width:16.291%;--d:2"><i class="ln v" style="left:35.781%;top:4.524%;height:95.476%;--i:0"></i><i class="ln v" style="left:37.812%;top:4.524%;height:95.476%;--i:1"></i><i class="ln v" style="left:47.240%;top:4.524%;height:95.476%;--i:2"></i><i class="ln v" style="left:54.062%;top:4.524%;height:95.476%;--i:3"></i><i class="ln v" style="left:55.938%;top:4.524%;height:95.476%;--i:4"></i><i class="ln h" style="top:42.277%;left:3.021%;width:94.896%;--i:5"></i><i class="ln h" style="top:44.228%;left:3.021%;width:94.896%;--i:6"></i><i class="ln h" style="top:49.300%;left:3.021%;width:94.896%;--i:7"></i><i class="ln h" style="top:70.206%;left:3.021%;width:94.896%;--i:8"></i><img class="fx" src="media/epeul/logo/right.svg" alt="" style="left:56.013%;top:49.300%;width:41.904%;--d:1"><img class="fx" src="media/epeul/logo/left.svg" alt="" style="left:3.021%;top:37.285%;width:32.760%;--d:0"></div>
   <img src="media/epeul/06.jpg?v=2" width="1920" height="739" alt="EPEUL 프로젝트 06" loading="lazy">
   <div class="video" style="aspect-ratio:1920/1080"><span>01 VIDEO</span><video src="media/epeul/web/01.mp4" autoplay muted loop playsinline onerror="this.remove()"></video></div>
   <div class="reveal"><img src="media/epeul/07-clean.jpg" width="1920" height="1885" alt="EPEUL 프로젝트 07" loading="lazy"><img class="patch" src="media/epeul/07.jpg" alt="" data-box="728,1016,1206,1128,1920,1885"><img class="patch" src="media/epeul/07.jpg" alt="" data-box="1226,1016,1738,1128,1920,1885"></div>
@@ -327,6 +338,17 @@ play();
   addEventListener("resize", sample);
   setInterval(sample, 300);
   sample();
+})();
+</script>
+<script>
+// 05 로고 화면: 화면에 들어오면 재생, 완전히 벗어나면 처음 상태로 돌아가 다시 볼 때 또 재생
+(() => {
+  const box = document.querySelector(".logo");
+  if (!box) return;
+  new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.intersectionRatio > .35) box.classList.add("play");
+    else if (e.intersectionRatio === 0) box.classList.remove("play");
+  }), {threshold: [0, .35]}).observe(box);
 })();
 </script>
 </body>
