@@ -26,6 +26,8 @@
   .names.ready div[data-hover]:hover span{visibility:hidden}
   .names.ready div[data-hover]:hover::after{content:attr(data-hover);position:absolute;left:50%;top:0;transform:translateX(-50%)}
   .morse span{opacity:1}
+  /* 화면보다 긴 모스부호 줄도 가운데에 오게 (모바일) */
+  .morse div{width:max-content;position:relative;left:50%;transform:translateX(-50%)}
 
   /* ===== ABOUT 패널 ===== */
   .names div:first-child{transition:transform .6s cubic-bezier(.4,0,.2,1)}
@@ -215,7 +217,10 @@ document.fonts.ready.then(() => {
       draw(lines[i], shown[i]);
     }, time);
   });
-  setTimeout(() => document.querySelector(".names").classList.add("ready"), time);
+  setTimeout(() => {
+    document.querySelector(".names").classList.add("ready");
+    document.querySelector(".morse").style.display = "none";   // 남은 점·선이 있어도 모션이 끝나면 완전히 치움
+  }, time);
 });
 
 // ===== ABOUT 패널 =====
