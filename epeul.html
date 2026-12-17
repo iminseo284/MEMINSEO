@@ -97,6 +97,16 @@ setInterval(applyVolume, 200);
 const controls = videos.map((v, i) => volumeControl(v, i === 0, i));
 sync();
 applyVolume();
+// 처음부터 소리 켜기를 시도. 브라우저가 막으면(주소로 바로 들어온 경우 등) 첫 클릭·키 입력 때 켜짐
+// 메인 페이지에서 @EPEULSTUDIO를 눌러 들어오면 대부분 처음부터 소리가 나요
+(async () => {
+  const v = videos[0];
+  if (!v) return;
+  v.muted = false;
+  try { await v.play(); unlocked = true; }
+  catch(e){ v.muted = true; v.play().catch(() => {}); }
+  applyVolume(); sync();
+})();
 
 function volumeControl(v, clickToPause, idx){
   const speaker = '<path d="M143 148H213L298 69Q323 55 323 80V374Q323 397 298 385L213 306H143Q116 306 116 278V176Q116 148 143 148Z"/>';
