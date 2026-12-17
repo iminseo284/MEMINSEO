@@ -36,14 +36,31 @@
   /* 05 로고 화면: 선이 일정한 간격으로 그려지고, 글자가 서서히 나타남 */
   .logo{position:relative;background:#fff;overflow:hidden;container-type:inline-size}
   .logo .top{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-  .logo .fx{position:absolute;z-index:2;height:auto;opacity:0;transition:opacity 1.8s cubic-bezier(.45,0,.25,1)}
-  .logo .ln{position:absolute;z-index:0;background:#ececec;opacity:0;transition:transform 1.8s cubic-bezier(.45,0,.2,1),opacity 1.2s ease}
+  .logo .fx{position:absolute;z-index:2;height:auto;opacity:0;transition:opacity 1.8s cubic-bezier(.45,0,.25,1) calc(1.1s - var(--d) * .55s)}
+  .logo .ln{position:absolute;z-index:0;background:#ececec;opacity:0;transition:transform 1.8s cubic-bezier(.45,0,.2,1) calc(3s - var(--i) * .22s),opacity 1.2s ease calc(3s - var(--i) * .22s)}
   .logo .v{width:.1042cqw;transform:scaleY(0);transform-origin:top}
   .logo .h{height:.1042cqw;transform:scaleX(0);transform-origin:left}
   .logo.play .v{transform:scaleY(1)}
   .logo.play .h{transform:scaleX(1)}
-  .logo.play .ln{opacity:1;transition-delay:calc(var(--i) * .22s)}
+  .logo.play .ln{opacity:1;transition-delay:calc(var(--i) * .22s),calc(var(--i) * .22s)}
   .logo.play .fx{opacity:1;transition-delay:calc(1.9s + var(--d) * .55s)}
+  /* 09 폰 화면: 재생 중인 음악처럼 아이콘·시간·진행 바가 움직임 */
+  .phone{position:relative;container-type:inline-size}
+  .phone .eq{position:absolute;left:66.08%;top:61.48%;width:2.58cqw;height:1.77cqw;display:flex;align-items:center;justify-content:space-between}
+  .phone .eq i{display:block;width:.234cqw;border-radius:.2cqw;background:#d0d0d0;transform-origin:center;animation:eq 1s ease-in-out infinite;animation-play-state:paused}
+  .phone.on .eq i{animation-play-state:running}
+  .phone .eq i:nth-child(1){height:1.15cqw;animation-duration:.9s;animation-delay:-.2s}
+  .phone .eq i:nth-child(2){height:1.5cqw;animation-duration:1.15s;animation-delay:-.7s}
+  .phone .eq i:nth-child(3){height:1.77cqw;animation-duration:.8s;animation-delay:-.4s}
+  .phone .eq i:nth-child(4){height:1.5cqw;animation-duration:1.25s;animation-delay:-.9s}
+  .phone .eq i:nth-child(5){height:1.3cqw;animation-duration:1s;animation-delay:-.1s}
+  .phone .eq i:nth-child(6){height:1.05cqw;animation-duration:.7s;animation-delay:-.5s}
+  @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+  .phone .t{position:absolute;top:67.08%;transform:translateY(-50%);font:400 1.35cqw/1 -apple-system,"SF Pro Text","Inter","Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums;color:#d6d6d6;white-space:nowrap}
+  .phone .t1{left:30.99%}
+  .phone .t2{right:31.35%}
+  .phone .pbar{position:absolute;left:35.26%;width:28.44%;top:66.76%;height:.78cqw;border-radius:1cqw;background:rgba(255,255,255,.4);overflow:hidden}
+  .phone .pbar i{display:block;height:100%;width:3.8%;min-width:.78cqw;border-radius:1cqw;background:#f6f6f6}
   .strip div{height:1.45cqw;white-space:pre}
   .strip .dim{opacity:.3}
   /* 마지막 이미지의 위쪽 QR 자리에 투명 링크 */
@@ -72,7 +89,10 @@
   <div class="video" style="aspect-ratio:1920/1080"><span>01 VIDEO</span><video src="media/epeul/web/01.mp4" autoplay muted loop playsinline onerror="this.remove()"></video></div>
   <div class="reveal"><img src="media/epeul/07-clean.jpg" width="1920" height="1885" alt="EPEUL 프로젝트 07" loading="lazy"><img class="patch" src="media/epeul/07.jpg" alt="" data-box="728,1016,1206,1128,1920,1885"><img class="patch" src="media/epeul/07.jpg" alt="" data-box="1226,1016,1738,1128,1920,1885"></div>
   <video class="gif" src="media/epeul/web/08.mp4" width="1920" height="1280" aria-label="EPEUL 프로젝트 08" autoplay muted loop playsinline></video>
-  <img src="media/epeul/09.jpg" width="1920" height="2160" alt="EPEUL 프로젝트 09" loading="lazy">
+  <div class="phone"><img src="media/epeul/09-clean.jpg" width="1920" height="2160" alt="EPEUL 프로젝트 09" loading="lazy">
+    <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="t t1" aria-hidden="true">0:10</span><span class="t t2" aria-hidden="true">-4:14</span>
+    <div class="pbar" aria-hidden="true"><i></i></div></div>
   <div class="video" style="aspect-ratio:1920/1080"><span>10 VIDEO</span><video src="media/epeul/web/10.mp4" autoplay muted loop playsinline onerror="this.remove()"></video></div>
   <img src="media/epeul/11.gif" width="1920" height="500" alt="EPEUL 프로젝트 11" loading="lazy">
   <video class="gif" src="media/epeul/web/12.mp4" width="1920" height="2000" aria-label="EPEUL 프로젝트 12" autoplay muted loop playsinline></video>
@@ -86,6 +106,7 @@ const videos = [...document.querySelectorAll(".video video")];
 const userOff = videos.map(() => false);
 let unlocked = false, justUnlocked = false;
 const allowed = videos.map(() => false);
+const armed = videos.map(() => true);
 const sync = () => videos.forEach((v, i) => controls[i]());
 const smooth = t => t * t * (3 - 2 * t);
 function applyVolume(){
@@ -93,6 +114,10 @@ function applyVolume(){
     const r = v.getBoundingClientRect();
     const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, innerHeight));
     v.volume = smooth(Math.min(1, seen * 1.15));
+    // 영상이 절반쯤 보이면 처음부터 다시 시작. 화면 밖으로 거의 나가면 다음을 위해 다시 준비
+    const own = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, r.height);
+    if (own >= .5 && armed[i]){ armed[i] = false; v.currentTime = 0; if (v.dataset.paused !== "1") v.play().catch(() => {}); }
+    else if (own < .1) armed[i] = true;
     const m = !(unlocked || allowed[i]) || userOff[i];
     if (v.muted !== m){ v.muted = m; controls[i] && controls[i](); }
   });
@@ -341,14 +366,49 @@ play();
 })();
 </script>
 <script>
-// 05 로고 화면: 화면에 들어오면 재생, 완전히 벗어나면 처음 상태로 돌아가 다시 볼 때 또 재생
+// 05 로고 화면: 화면에 있는 동안 "생겼다가 → 거꾸로 사라졌다가 → 다시 생김"을 계속 반복
 (() => {
   const box = document.querySelector(".logo");
   if (!box) return;
+  const DRAW = 4800, HOLD = 1500, GAP = 400;   // 생기는 시간 / 다 생긴 뒤 머무는 시간 / 다 사라진 뒤 쉬는 시간(ms)
+  let timer = 0;
+  const cycle = () => {
+    box.classList.add("play");
+    timer = setTimeout(() => {
+      box.classList.remove("play");
+      timer = setTimeout(cycle, DRAW + GAP);
+    }, DRAW + HOLD);
+  };
+  // 화면에 들어오기 조금 전(아래·위 각각 화면 높이의 50%)부터 미리 시작함
   new IntersectionObserver(entries => entries.forEach(e => {
-    if (e.intersectionRatio > .35) box.classList.add("play");
-    else if (e.intersectionRatio === 0) box.classList.remove("play");
-  }), {threshold: [0, .35]}).observe(box);
+    clearTimeout(timer);
+    if (e.isIntersecting) cycle();
+    else box.classList.remove("play");
+  }), {rootMargin: "50% 0px 50% 0px"}).observe(box);
+})();
+</script>
+<script>
+// 09 폰 화면: 화면에 보이는 동안 시간이 흐르고 진행 바가 차오르며, 아이콘이 음악처럼 움직임
+(() => {
+  const box = document.querySelector(".phone");
+  if (!box) return;
+  const t1 = box.querySelector(".t1"), t2 = box.querySelector(".t2"), fill = box.querySelector(".pbar i");
+  const TOTAL = 264, START = 10;   // 곡 길이 4:24, 재생 시작 0:10
+  const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  let t0 = 0, raf = 0;
+  const tick = now => {
+    const e = START + (now - t0) / 1000;
+    if (e >= TOTAL) { t0 = now; }
+    const v = Math.min(TOTAL, e);
+    t1.textContent = fmt(v); t2.textContent = "-" + fmt(TOTAL - v);
+    fill.style.width = Math.max(3.8, v / TOTAL * 100) + "%";
+    raf = requestAnimationFrame(tick);
+  };
+  new IntersectionObserver(([e]) => {
+    cancelAnimationFrame(raf);
+    box.classList.toggle("on", e.isIntersecting);
+    if (e.isIntersecting) { t0 = performance.now(); raf = requestAnimationFrame(tick); }
+  }).observe(box);
 })();
 </script>
 </body>
