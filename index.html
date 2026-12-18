@@ -48,8 +48,7 @@
     font:300 12.5px/1.4 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.03em;color:#666}
   .about::-webkit-scrollbar{display:none}
   .about.show{visibility:visible}
-  .about.liquid,.dots.liquid{filter:url(#goo)}
-  .about.liquid .c{will-change:transform,filter}
+  .about ::selection,.about::selection{background:#DA3F3F;color:#fff;-webkit-text-fill-color:#fff}
   .about [data-d]{display:block;white-space:pre-line}
   .about .lead{color:#444;font-weight:400}
   .about .rest{margin-top:8px}
@@ -98,7 +97,7 @@
 <!-- ABOUT -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <!-- 번진 가장자리를 다시 선명하게 잘라 내서, 가까운 글자끼리 물처럼 한 덩어리로 붙게 함 -->
-  <filter id="goo" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+  <filter id="goo" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB">
     <feComponentTransfer><feFuncA type="linear" slope="8" intercept="-1.6"/></feComponentTransfer>
   </filter>
 </defs></svg>
@@ -411,12 +410,15 @@ const dodge = (() => {
 // 2번 모션: 모든 글자가 마우스 쪽을 쳐다봄 (글자의 윗부분이 마우스를 향하게 회전)
 const gaze = (() => {
   let mx = -1e4, my = -1e4, raf = 0, last = 0;
+  let down = false;
   const TILT = .3;   // 기울기 세기. 1 = 마우스를 정확히 향함, .3 = 70% 덜 기울어짐
   const reach = () => Math.max(260, innerWidth * .4);   // 이 거리 안의 글자만 반응. 클수록 멀리 있는 글자도 돌아감
   const step = now => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const k = 1 - Math.exp(-dt * 12);
-    const live = isOpen && mode === 1 && mx > -1e3;
+    // 글자를 드래그하는 중이거나 선택된 글자가 있으면 기울이지 않고 똑바로 둠
+    const frozen = down || (getSelection() && !getSelection().isCollapsed);
+    const live = isOpen && mode === 1 && mx > -1e3 && !frozen;
     let busy = false;
     about.querySelectorAll(".c").forEach(el => {
       const cur = el._rot || 0;
@@ -440,6 +442,9 @@ const gaze = (() => {
   };
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
   addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; wake(); }, {passive: true});
+  addEventListener("pointerdown", () => { down = true; wake(); });
+  addEventListener("pointerup", () => { down = false; wake(); });
+  document.addEventListener("selectionchange", wake);
   document.addEventListener("pointerleave", () => { mx = my = -1e4; wake(); });
   return {wake, off(){ mx = my = -1e4; wake(); }};
 })();
@@ -458,13 +463,10 @@ const liquid = (() => {
   const apply = (el, o) => {
     const dot = el.parentNode === dotsBox;
     el._lq = o;
-    if (dot) {
-      el.style.filter = o.b > .05 ? `blur(${o.b}px)` : "";
-    } else {
-      el._sx = o.x; el._sy = o.y; el._sc = o.s;
-      el.style.filter = o.b > .05 ? `blur(${o.b}px)` : "";
-      paint(el);
-    }
+    // 번지기 시작한 글자에만 필터를 걸어서, 멀리 있는 글자는 평소 모습(자간·굵기) 그대로 둠
+    const f = o.b > .6 ? `blur(${o.b}px) url(#goo)` : o.b > .05 ? `blur(${o.b}px)` : "";
+    if (dot) el.style.filter = f;
+    else { el._sx = o.x; el._sy = o.y; el._sc = o.s; el.style.filter = f; paint(el); }
   };
   const step = now => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
