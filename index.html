@@ -48,6 +48,10 @@
     font:300 12.5px/1.4 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.03em;color:#666}
   .about::-webkit-scrollbar{display:none}
   .about.show{visibility:visible}
+  /* 5번: 모자이크 칸 크기가 다른 층들을 겹쳐 두고, 층 사이를 부드럽게 이어서 마우스 쪽으로 갈수록 자연스럽게 또렷해짐 */
+  .about.lv{-webkit-mask-image:radial-gradient(circle at var(--mx,-999px) var(--my,-999px),transparent var(--a0,0px),#000 var(--a1,0px),#000 var(--b0,99999px),transparent var(--b1,99999px));mask-image:radial-gradient(circle at var(--mx,-999px) var(--my,-999px),transparent var(--a0,0px),#000 var(--a1,0px),#000 var(--b0,99999px),transparent var(--b1,99999px))}
+  .about.cp{pointer-events:none;user-select:none}
+  /* 5번: 글자는 평소 모자이크. 마우스 둘레만 또렷한 복사본이 비쳐 보임 */
   .about ::selection,.about::selection{background:#DA3F3F;color:#fff;-webkit-text-fill-color:#fff}
   .about [data-d]{display:block;white-space:pre-line}
   .about .lead{color:#444;font-weight:400}
@@ -326,7 +330,7 @@ const dots = (() => {
     const t = e.target.closest("i");
     if (!t) return;
     [...box.children].forEach((el, i) => { el.classList.toggle("o", el === t); if (el === t) mode = i; });
-    dodge.wake(); gaze.wake(); cube.wake(); liquid.wake();
+    dodge.wake(); gaze.wake(); cube.wake(); liquid.wake(); mosaic.wake();
   });
   const list = [...box.children].map((el, i) => {
     const a = Math.random() * Math.PI * 2, v = SPEED * (.7 + Math.random() * .6);
@@ -447,6 +451,107 @@ const gaze = (() => {
   document.addEventListener("selectionchange", wake);
   document.addEventListener("pointerleave", () => { mx = my = -1e4; wake(); });
   return {wake, off(){ mx = my = -1e4; wake(); }};
+})();
+
+// 5번 모션: 글자가 평소엔 모자이크. 마우스가 가까이 가면 칸이 점점 작아지다가 마우스 둘레는 또렷하게 보임
+const mosaic = (() => {
+  const SIZES = [4];                                // 모자이크 칸 크기(px). 안쪽 원 하나만 또렷한 글자
+  const CELL = SIZES[0];                            // 가장자리를 칸 단위로 섞기 위한 칸 크기(모자이크 칸과 같게)
+  const IN = .92, OUT = 1.3;                        // 원 가장자리에서 또렷한 칸과 모자이크 칸이 섞이는 구간 (반지름 비율). 클수록 넓게 섞임
+  const REACH = () => Math.max(44, innerWidth * .032);   // 또렷하게 보이는 원의 반지름
+  const NS = "http://www.w3.org/2000/svg";
+  let layers = [], mx = -1e4, my = -1e4, px = -1e4, py = -1e4, r = 0, raf = 0, on = false, last = 0;
+  // 칸 크기별 모자이크 필터를 한 번만 만듦
+  const defs = document.querySelector("svg defs");
+  SIZES.forEach(n => {
+    if (document.getElementById("mq" + n)) return;
+    const f = document.createElementNS(NS, "filter");
+    f.id = "mq" + n; f.setAttribute("x", "0"); f.setAttribute("y", "0"); f.setAttribute("width", "100%"); f.setAttribute("height", "100%");
+    f.setAttribute("color-interpolation-filters", "sRGB");
+    f.innerHTML = `<feFlood x="${n / 2 - .5}" y="${n / 2 - .5}" width="1" height="1" flood-color="#000"/><feComposite width="${n}" height="${n}"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="${n / 2}"/>`;
+    defs.appendChild(f);
+  });
+  const build = () => {
+    layers.forEach(l => { if (l !== about) l.remove(); });
+    layers = [about];
+    for (let i = 1; i <= SIZES.length; i++) {          // 칸이 작은 층일수록 위에 쌓임, 마지막은 또렷한 복사본
+      const c = about.cloneNode(true);
+      c.classList.remove("mosaic", "lv"); c.classList.add("lv", "cp");
+      c.setAttribute("aria-hidden", "true");
+      c.querySelectorAll("a").forEach(a => { a.tabIndex = -1; });
+      layers[layers.length - 1].after(c);
+      c.scrollTop = about.scrollTop;
+      layers.push(c);
+    }
+    layers.forEach((el, i) => { el.style.filter = i < SIZES.length ? `url(#mq${SIZES[i]})` : ""; });
+    about.classList.add("lv");
+    prep();
+  };
+  // 가장자리는 블러로 섞지 않고 "칸 단위"로 섞음: 마우스에서 멀수록 또렷한 칸이 듬성듬성해지다가 사라짐
+  const cv = document.createElement("canvas"), cx2 = cv.getContext("2d");
+  let noise = null, img = null, cols = 0, rows = 0;
+  const prep = () => {
+    const b = about.getBoundingClientRect();
+    cols = Math.ceil(b.width / CELL); rows = Math.ceil(b.height / CELL);
+    cv.width = cols; cv.height = rows;
+    noise = new Float32Array(cols * rows).map(() => Math.random());
+    img = cx2.createImageData(cols, rows);
+  };
+  const setMask = (el, url) => {
+    el.style.webkitMaskImage = el.style.maskImage = `url(${url})`;
+    el.style.webkitMaskSize = el.style.maskSize = `${cols * CELL}px ${rows * CELL}px`;
+    el.style.webkitMaskRepeat = el.style.maskRepeat = "no-repeat";
+    el.style.imageRendering = "pixelated";
+  };
+  const paintVars = () => {
+    if (!layers.length) return;
+    const b = about.getBoundingClientRect();
+    if (!img || Math.ceil(b.width / CELL) !== cols || Math.ceil(b.height / CELL) !== rows) prep();
+    const mxl = px - b.left, myl = py - b.top, d = img.data;
+    const rin = r * IN, rout = r * OUT;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const dist = Math.hypot((i + .5) * CELL - mxl, (j + .5) * CELL - myl);
+      const p = rout <= 0 ? 0 : Math.min(1, Math.max(0, (rout - dist) / (rout - rin)));
+      d[(j * cols + i) * 4 + 3] = noise[j * cols + i] < p ? 255 : 0;
+    }
+    cx2.putImageData(img, 0, 0);
+    const clearUrl = cv.toDataURL();
+    for (let k = 3; k < d.length; k += 4) d[k] = 255 - d[k];
+    cx2.putImageData(img, 0, 0);
+    const baseUrl = cv.toDataURL();
+    setMask(layers[0], baseUrl); setMask(layers[layers.length - 1], clearUrl);
+  };
+  const teardown = () => {
+    cancelAnimationFrame(raf); raf = 0; on = false;
+    layers.forEach(l => { if (l !== about) l.remove(); });
+    layers = [];
+    about.classList.remove("lv"); about.style.filter = "";
+    ["-webkit-mask-image", "mask-image", "-webkit-mask-size", "mask-size", "-webkit-mask-repeat", "mask-repeat", "image-rendering"].forEach(v => about.style.removeProperty(v));
+  };
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const k = 1 - Math.exp(-dt * 10);
+    const tr = (isOpen && mode === 4 && mx > -1e3) ? REACH() : 0;
+    if (px < -1e3) { px = mx; py = my; }
+    px += (mx - px) * k; py += (my - py) * k; r += (tr - r) * k;
+    if (Math.abs(r - tr) < .3) r = tr;
+    paintVars();
+    const settled = r === tr && Math.abs(mx - px) < .3 && Math.abs(my - py) < .3;
+    raf = settled ? 0 : requestAnimationFrame(step);
+  };
+  const kick = () => { if (!raf && on) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  about.addEventListener("scroll", () => { layers.forEach(l => { l.scrollTop = about.scrollTop; }); }, {passive: true});
+  addEventListener("resize", () => { if (on) { build(); paintVars(); } });
+  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; kick(); }, {passive: true});
+  document.addEventListener("pointerleave", () => { mx = my = -1e4; kick(); });
+  return {
+    wake(){
+      const want = isOpen && mode === 4;
+      if (want && !on) { on = true; build(); px = py = -1e4; r = 0; paintVars(); kick(); }
+      else if (!want && on) teardown();
+    },
+    off(){ if (on) teardown(); }
+  };
 })();
 
 // 4번 모션: 리퀴드. 마우스가 가까워지면 글자들이 말랑하게 녹아 마우스 쪽으로 끌려가며 서로 붙고, 멀어지면 다시 또렷해짐
@@ -579,7 +684,7 @@ const openAbout = () => {
 const OUT = 450;   // 닫을 때 내용이 한꺼번에 사라지는 시간
 const closeAbout = () => {
   stopAll(); isOpen = false; nameLine.style.transition = "";
-  dots.stop(); dodge.off(); gaze.off(); cube.off(); liquid.off();
+  dots.stop(); dodge.off(); gaze.off(); cube.off(); liquid.off(); mosaic.off();
   // 1) 내용이 모두 같이 점·선이 되며 사라짐
   leaves.forEach(l => { if (l._shown) decode(l, l.dataset.t, "out", null, OUT); l._shown = false; });
   // 2) 다 사라진 뒤 MEMINSEO가 제자리로 내려오고, 아래 두 줄이 차례로 돌아옴
