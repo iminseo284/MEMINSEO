@@ -36,6 +36,12 @@
   body.open .names.ready div[data-hover]:hover span{visibility:visible}
   body.open .port{cursor:pointer}
   body.open .port:hover{color:#000}
+  /* INFO가 열려 있을 때 화면 안을 천천히 떠다니는 점 5개 (피그마 1~5) */
+  .dots{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}
+  .dots.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+  .dots i{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;--d:max(9px,.868vw);width:var(--d);font:400 max(9px,.694vw)/normal "Pretendard Variable","Pretendard",sans-serif;font-style:normal;color:#656565;will-change:transform}
+  .dots i::before{content:"";width:var(--d);height:var(--d);border-radius:50%;background:#656565;box-sizing:border-box;margin-bottom:.2em}
+  .dots i.o::before{background:none;border:calc(var(--d)*.08) solid #656565}
   .about{position:fixed;left:50%;top:56px;bottom:104px;display:flex;flex-direction:column;width:min(660px,calc(100vw - 48px));transform:translateX(-50%);
     overflow-y:auto;scrollbar-width:none;visibility:hidden;text-align:center;word-break:keep-all;
     font:300 12.5px/1.4 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.03em;color:#666}
@@ -80,6 +86,8 @@
 </div>
 
 <p class="edge port">PORTFOLIO</p>
+
+<div class="dots" aria-hidden="true"><i>1</i><i>2</i><i class="o">3</i><i>4</i><i>5</i></div>
 
 <!-- ABOUT -->
 <section class="about" aria-label="About">
@@ -296,8 +304,38 @@ const prime = () => leaves.forEach(l => {
   build(l, l.dataset.t); l._cells.forEach(c => c.style.visibility = "hidden"); l._shown = false;
 });
 
+// 점 5개: 화면 가장자리에 부딪히면 튕겨서 화면 안에만 머무름. INFO가 열려 있을 때만 움직임
+const dots = (() => {
+  const box = document.querySelector(".dots");
+  const START = [[217,1113],[727,1563],[733,392],[2477,243],[2596,1144]];   // 피그마(2880×1800)의 처음 위치
+  const SPEED = 22;   // 초당 px. 작을수록 천천히
+  const list = [...box.children].map((el, i) => {
+    const a = Math.random() * Math.PI * 2, v = SPEED * (.7 + Math.random() * .6);
+    return {el, x: START[i][0] / 2880 * innerWidth, y: START[i][1] / 1800 * innerHeight, vx: Math.cos(a) * v, vy: Math.sin(a) * v};
+  });
+  let raf = 0, last = 0, hideT = 0;
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    list.forEach(d => {
+      const w = d.el.offsetWidth, h = d.el.offsetHeight;
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.x < 0) { d.x = 0; d.vx = Math.abs(d.vx); }
+      if (d.x > innerWidth - w) { d.x = innerWidth - w; d.vx = -Math.abs(d.vx); }
+      if (d.y < 0) { d.y = 0; d.vy = Math.abs(d.vy); }
+      if (d.y > innerHeight - h) { d.y = innerHeight - h; d.vy = -Math.abs(d.vy); }
+      d.el.style.transform = `translate(${d.x}px,${d.y}px)`;
+    });
+    raf = requestAnimationFrame(step);
+  };
+  return {
+    start(){ clearTimeout(hideT); if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } box.classList.add("on"); },
+    stop(){ box.classList.remove("on"); clearTimeout(hideT); hideT = setTimeout(() => { cancelAnimationFrame(raf); raf = 0; }, 1000); }
+  };
+})();
+
 const openAbout = () => {
   stopAll(); isOpen = true; nameLine.style.transition = "";
+  dots.start();
   document.body.classList.add("open");
   about.scrollTop = 0; about.classList.add("show"); prime();
   otherLines.forEach((l, i) => {
@@ -313,6 +351,7 @@ const openAbout = () => {
 const OUT = 450;   // 닫을 때 내용이 한꺼번에 사라지는 시간
 const closeAbout = () => {
   stopAll(); isOpen = false; nameLine.style.transition = "";
+  dots.stop();
   // 1) 내용이 모두 같이 점·선이 되며 사라짐
   leaves.forEach(l => { if (l._shown) decode(l, l.dataset.t, "out", null, OUT); l._shown = false; });
   // 2) 다 사라진 뒤 MEMINSEO가 제자리로 내려오고, 아래 두 줄이 차례로 돌아옴
