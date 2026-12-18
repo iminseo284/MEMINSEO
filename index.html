@@ -39,14 +39,17 @@
   /* INFO가 열려 있을 때 화면 안을 천천히 떠다니는 점 5개 (피그마 1~5) */
   .dots{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}
   .dots.on{opacity:1;visibility:visible;transition:opacity .9s ease}
-  .dots i{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;--d:max(9px,.868vw);width:var(--d);font:400 max(9px,.694vw)/normal "Pretendard Variable","Pretendard",sans-serif;font-style:normal;color:#656565;will-change:transform}
+  .dots i{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;--d:max(6.3px,.608vw);width:var(--d);font:400 max(6.3px,.486vw)/normal "Pretendard Variable","Pretendard",sans-serif;font-style:normal;color:#656565;will-change:transform;pointer-events:auto;cursor:pointer;user-select:none}
+  .dots i::after{content:"";position:absolute;inset:-10px}
   .dots i::before{content:"";width:var(--d);height:var(--d);border-radius:50%;background:#656565;box-sizing:border-box;margin-bottom:.2em}
   .dots i.o::before{background:none;border:calc(var(--d)*.08) solid #656565}
   .about{position:fixed;left:50%;top:56px;bottom:104px;display:flex;flex-direction:column;width:min(660px,calc(100vw - 48px));transform:translateX(-50%);
-    overflow-y:auto;scrollbar-width:none;visibility:hidden;text-align:center;word-break:keep-all;
+    overflow-y:auto;overflow-x:hidden;scrollbar-width:none;visibility:hidden;text-align:center;word-break:keep-all;
     font:300 12.5px/1.4 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.03em;color:#666}
   .about::-webkit-scrollbar{display:none}
   .about.show{visibility:visible}
+  .about.liquid,.dots.liquid{filter:url(#goo)}
+  .about.liquid .c{will-change:transform,filter}
   .about [data-d]{display:block;white-space:pre-line}
   .about .lead{color:#444;font-weight:400}
   .about .rest{margin-top:8px}
@@ -60,6 +63,9 @@
   .about a:hover{color:#000}
   .block .c{opacity:1}
   .c{display:inline-block;text-align:center;white-space:pre}
+  /* 3번 모션: 글자 하나하나가 육면체(각 면에 같은 글자). 앞면 + 왼쪽 면을 두고 90도씩 돌려서 왼쪽 면이 앞으로 옴 */
+  .about.cube .c{position:relative;transform-style:preserve-3d;backface-visibility:hidden}
+  .about.cube .c::before{content:attr(data-ch);position:absolute;right:100%;top:0;width:var(--d,1em);height:100%;transform-origin:100% 50%;transform:rotateY(-90deg);backface-visibility:hidden;text-align:center;white-space:pre}
   .w{white-space:nowrap}
   .about .spc{margin-top:auto;flex:none;height:58px}
   body.open .names{pointer-events:none;z-index:2}
@@ -87,9 +93,15 @@
 
 <p class="edge port">PORTFOLIO</p>
 
-<div class="dots" aria-hidden="true"><i>1</i><i>2</i><i class="o">3</i><i>4</i><i>5</i></div>
+<div class="dots" aria-hidden="true"><i class="o">1</i><i>2</i><i>3</i><i>4</i><i>5</i></div>
 
 <!-- ABOUT -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <!-- 번진 가장자리를 다시 선명하게 잘라 내서, 가까운 글자끼리 물처럼 한 덩어리로 붙게 함 -->
+  <filter id="goo" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feComponentTransfer><feFuncA type="linear" slope="8" intercept="-1.6"/></feComponentTransfer>
+  </filter>
+</defs></svg>
 <section class="about" aria-label="About">
   <div class="spc"></div>
   <div class="blk"><p class="lead" data-d>장면을 설계하고 이미지로 완성하는 비주얼 디자이너 이민서입니다</p></div>
@@ -304,11 +316,19 @@ const prime = () => leaves.forEach(l => {
   build(l, l.dataset.t); l._cells.forEach(c => c.style.visibility = "hidden"); l._shown = false;
 });
 
+let mode = 0;   // 선택된 점 번호(0 = 1번, 기본값). 1번: 마우스가 글자를 피해 가는 모션
 // 점 5개: 화면 가장자리에 부딪히면 튕겨서 화면 안에만 머무름. INFO가 열려 있을 때만 움직임
 const dots = (() => {
   const box = document.querySelector(".dots");
   const START = [[217,1113],[727,1563],[733,392],[2477,243],[2596,1144]];   // 피그마(2880×1800)의 처음 위치
   const SPEED = 22;   // 초당 px. 작을수록 천천히
+  // 점을 누르면 그 점만 속이 빈 테두리가 되고, 앞에 선택돼 있던 점은 다시 채워짐
+  box.addEventListener("click", e => {
+    const t = e.target.closest("i");
+    if (!t) return;
+    [...box.children].forEach((el, i) => { el.classList.toggle("o", el === t); if (el === t) mode = i; });
+    dodge.wake(); gaze.wake(); cube.wake(); liquid.wake();
+  });
   const list = [...box.children].map((el, i) => {
     const a = Math.random() * Math.PI * 2, v = SPEED * (.7 + Math.random() * .6);
     return {el, x: START[i][0] / 2880 * innerWidth, y: START[i][1] / 1800 * innerHeight, vx: Math.cos(a) * v, vy: Math.sin(a) * v};
@@ -333,6 +353,212 @@ const dots = (() => {
   };
 })();
 
+// 글자 하나의 이동(_sx)과 회전(_rot)을 한 transform으로 합쳐서 적용
+const paint = el => {
+  const x = el._sx || 0, y = el._sy || 0, sc = el._sc || 1, r = el._rot || 0, a = el._cube || 0;
+  const t = [];
+  if (x || y) t.push(`translate(${x}px,${y}px)`);
+  if (sc !== 1) t.push(`scale(${sc})`);
+  if (r) t.push(`rotate(${r}deg)`);
+  if (a) { const d = el._d || 10; t.push(`perspective(${Math.max(110, d * 9)}px) translateZ(${-d / 2}px) rotateY(${a}deg) translateZ(${d / 2}px)`); }
+  el.style.transform = t.join(" ");
+};
+
+// 1번 모션: 마우스 둘레에 동그란 빈 공간이 생기고, 글자들이 좌우로 비켜남
+const dodge = (() => {
+  let mx = -1e4, my = -1e4, raf = 0, last = 0;
+  const radius = () => Math.max(18, innerWidth * .015);   // 빈 공간의 반지름. 작을수록 좁게 벌어짐
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (mode === 3) { raf = 0; return; }   // 4번(리퀴드)이 글자 위치를 직접 다룸
+    const k = 1 - Math.exp(-dt * 10), r = radius();
+    const live = isOpen && mode === 0;
+    let busy = false;
+    const info = [];
+    about.querySelectorAll(".c").forEach(el => {
+      const sx = el._sx || 0;
+      if (!live && !sx) return;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return;
+      info.push({el, sx, bx: b.left + b.width / 2 - sx, cy: b.top + b.height / 2, tgt: 0});
+    });
+    // 같은 줄끼리 묶기 (세로 위치가 비슷한 글자들)
+    const near = live ? info.filter(o => Math.abs(o.cy - my) < r).sort((a, b) => a.cy - b.cy) : [];
+    const lines = [];
+    near.forEach(o => { const L = lines[lines.length - 1]; if (L && o.cy - L.cy < 6) L.cells.push(o); else lines.push({cy: o.cy, cells: [o]}); });
+    lines.forEach(L => {
+      const xs = L.cells.map(o => o.bx), lo = Math.min(...xs), hi = Math.max(...xs);
+      const h = Math.sqrt(Math.max(0, r * r - (L.cy - my) ** 2));
+      // 마우스가 줄 안에 있으면 100%, 줄 끝에서 멀어질수록 약해짐 (멀면 줄이 움직이지 않음)
+      const dist = mx < lo ? lo - mx : mx > hi ? mx - hi : 0;
+      const w = Math.max(0, 1 - dist / (2 * r));
+      // 마우스 왼쪽 글자는 통째로 왼쪽, 오른쪽 글자는 통째로 오른쪽으로 같은 거리만큼 이동 → 글자끼리 겹치지 않음
+      L.cells.forEach(o => { o.tgt = (o.bx < mx ? -h : h) * w; });
+    });
+    info.forEach(o => {
+      let v = o.sx + (o.tgt - o.sx) * k;
+      if (Math.abs(v) < .05 && o.tgt === 0) v = 0; else busy = true;
+      if (v !== o.sx) { o.el._sx = v; paint(o.el); }
+    });
+    raf = (busy || (live && mx > -1e3)) ? requestAnimationFrame(step) : 0;
+  };
+  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; wake(); }, {passive: true});
+  document.addEventListener("pointerleave", () => { mx = my = -1e4; wake(); });
+  return {wake, off(){ mx = my = -1e4; wake(); }};
+})();
+
+// 2번 모션: 모든 글자가 마우스 쪽을 쳐다봄 (글자의 윗부분이 마우스를 향하게 회전)
+const gaze = (() => {
+  let mx = -1e4, my = -1e4, raf = 0, last = 0;
+  const TILT = .3;   // 기울기 세기. 1 = 마우스를 정확히 향함, .3 = 70% 덜 기울어짐
+  const reach = () => Math.max(260, innerWidth * .4);   // 이 거리 안의 글자만 반응. 클수록 멀리 있는 글자도 돌아감
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const k = 1 - Math.exp(-dt * 12);
+    const live = isOpen && mode === 1 && mx > -1e3;
+    let busy = false;
+    about.querySelectorAll(".c").forEach(el => {
+      const cur = el._rot || 0;
+      if (!live && !cur) return;
+      let tgt = 0;
+      if (live) {
+        const b = el.getBoundingClientRect();
+        if (!b.width) return;
+        const dx = mx - (b.left + b.width / 2), dy = my - (b.top + b.height / 2);
+        const d = Math.hypot(dx, dy);
+        // 마우스에 가까운 글자일수록 더 많이 돌아서 쳐다봄 (멀수록 덜 돌아감)
+        const w = Math.pow(Math.max(0, 1 - d / reach()), 1.5);
+        tgt = d < 3 ? cur : Math.atan2(dx, -dy) * 180 / Math.PI * w * TILT;
+      }
+      let diff = ((tgt - cur + 540) % 360) - 180;   // 가장 짧은 방향으로 회전
+      let v = cur + diff * k;
+      if (!live && Math.abs(v) < .2) v = 0; else busy = true;
+      if (v !== cur) { el._rot = v; paint(el); }
+    });
+    raf = (busy || live) ? requestAnimationFrame(step) : 0;
+  };
+  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; wake(); }, {passive: true});
+  document.addEventListener("pointerleave", () => { mx = my = -1e4; wake(); });
+  return {wake, off(){ mx = my = -1e4; wake(); }};
+})();
+
+// 4번 모션: 리퀴드. 마우스가 가까워지면 글자들이 말랑하게 녹아 마우스 쪽으로 끌려가며 서로 붙고, 멀어지면 다시 또렷해짐
+// (INFO 안의 모든 글자와 떠다니는 점에 적용)
+const liquid = (() => {
+  const BLUR = 3;          // 마우스에 가장 가까울 때의 번짐 정도(px). 클수록 더 많이 녹아 붙음
+  const PULL = .42;          // 마우스 쪽으로 끌려가는 정도 (0~1)
+  const GROW = .35;          // 가까운 글자가 커지는 정도
+  const WOBBLE = 1.6;        // 물결치듯 출렁이는 폭(px)
+  let mx = -1e4, my = -1e4, raf = 0, last = 0, on = false;
+  const reach = () => Math.max(64, innerWidth * .045);   // 마우스에서 이 거리 안에서만 녹음
+  const dotsBox = document.querySelector(".dots");
+  const items = () => [...about.querySelectorAll(".c"), ...dotsBox.children];
+  const apply = (el, o) => {
+    const dot = el.parentNode === dotsBox;
+    el._lq = o;
+    if (dot) {
+      el.style.filter = o.b > .05 ? `blur(${o.b}px)` : "";
+    } else {
+      el._sx = o.x; el._sy = o.y; el._sc = o.s;
+      el.style.filter = o.b > .05 ? `blur(${o.b}px)` : "";
+      paint(el);
+    }
+  };
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const k = 1 - Math.exp(-dt * 9), R = reach(), t = now / 1000;
+    const live = isOpen && mode === 3 && mx > -1e3;
+    let busy = false;
+    items().forEach((el, i) => {
+      const cur = el._lq || {x: 0, y: 0, s: 1, b: 0};
+      if (!live && !cur.b && !cur.x && !cur.y && cur.s === 1) return;
+      let tx = 0, ty = 0, ts = 1, tb = 0;
+      if (live) {
+        const bb = el.getBoundingClientRect();
+        if (bb.width || bb.height) {
+          const cx = bb.left + bb.width / 2 - (el._sx || 0), cy = bb.top + bb.height / 2 - (el._sy || 0);
+          const dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy);
+          const w = Math.pow(Math.max(0, 1 - d / R), 1.6);
+          if (w > 0) {
+            tb = BLUR * w;
+            if (el.parentNode !== dotsBox) {
+              const f = PULL * w;
+              tx = dx * f + Math.sin(t * 3.1 + i * 1.7) * WOBBLE * w;
+              ty = dy * f + Math.cos(t * 2.6 + i * 1.3) * WOBBLE * w;
+              ts = 1 + GROW * w;
+            }
+          }
+        }
+      }
+      const n = {x: cur.x + (tx - cur.x) * k, y: cur.y + (ty - cur.y) * k, s: cur.s + (ts - cur.s) * k, b: cur.b + (tb - cur.b) * k};
+      const rest = !live && Math.abs(n.x) < .05 && Math.abs(n.y) < .05 && Math.abs(n.s - 1) < .002 && n.b < .05;
+      if (rest) { n.x = n.y = n.b = 0; n.s = 1; } else busy = true;
+      apply(el, n);
+    });
+    raf = (busy || live) ? requestAnimationFrame(step) : 0;
+    if (!busy && !live && on) { on = false; about.classList.remove("liquid"); dotsBox.classList.remove("liquid"); }
+  };
+  const hardReset = () => {
+    cancelAnimationFrame(raf); raf = 0; on = false;
+    items().forEach(el => { if (el._lq) { el._lq = null; el.style.filter = ""; if (el.parentNode !== dotsBox) { el._sx = el._sy = 0; el._sc = 1; paint(el); } } });
+    about.classList.remove("liquid"); dotsBox.classList.remove("liquid");
+  };
+  const wake = () => {
+    if (mode !== 3 && on) { hardReset(); return; }   // 다른 번호로 바꾸면 바로 원래대로
+    const want = isOpen && mode === 3;
+    if (want && !on) { on = true; about.classList.add("liquid"); dotsBox.classList.add("liquid"); }
+    if (!raf && (want || on)) { last = performance.now(); raf = requestAnimationFrame(step); }
+  };
+  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; wake(); }, {passive: true});
+  document.addEventListener("pointerleave", () => { mx = my = -1e4; wake(); });
+  return {wake, off(){ mx = my = -1e4; wake(); }};
+})();
+
+// 3번 모션: 모든 글자가 하나하나 육면체. 첫 글자부터 마지막 글자까지 도미노처럼 차례로 90도씩 회전 (반복)
+const cube = (() => {
+  const DUR = 1290;          // 글자 하나가 90도 도는 시간 (ms)
+  const OVERLAP = .563;      // 앞 글자가 60도(90도 중)쯤 돌았을 때 다음 글자가 돌기 시작. 시간으로는 56.3% 지점 (움직임이 처음엔 느리다 빨라져서 시간보다 각도가 늦게 올라감)
+  const LINE_GAP = 1730;     // 위 줄이 시작하고 이 시간 뒤에 다음 줄이 시작 (맨 위 줄부터 맨 아래 줄까지 차례로)
+  const PAUSE = 1500;        // 한 줄이 끝까지 돌고 나서 다시 처음 글자부터 시작하기 전에 쉬는 시간
+  let raf = 0, t0 = 0, cells = [], linePeriod = [];
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const prepare = () => {
+    cells = [...about.querySelectorAll(".c")].filter(el => el._ch && el._ch.trim());
+    // 줄마다 글자 순서대로 돎: 줄 안에서는 앞 글자가 60도쯤 돌았을 때 다음 글자가 돎. 줄 끝까지 가면 그 줄은 다시 첫 글자부터 반복
+    let line = -1, pos = 0, lastY = -1e9;
+    linePeriod = [];
+    cells.forEach(el => {
+      const r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+      if (Math.abs(y - lastY) > 8) { line++; pos = 0; }
+      lastY = y;
+      el._line = line; el._pos = pos++;
+      linePeriod[line] = (el._pos * DUR * OVERLAP) + DUR + PAUSE;   // 이 줄이 한 바퀴 도는 데 걸리는 시간
+      el.dataset.ch = el._ch; el._d = el.offsetWidth || 10; el.style.setProperty("--d", el._d + "px");
+    });
+  };
+  const reset = () => { cells.forEach(el => { if (el._cube) { el._cube = 0; paint(el); } }); };
+  const step = now => {
+    if (!(isOpen && mode === 2)) { reset(); about.classList.remove("cube"); raf = 0; return; }
+        const elapsed = now - t0;
+    cells.forEach(el => {
+      const local = elapsed - el._line * LINE_GAP;   // 맨 위 줄부터 차례로 시작
+      const k = local < 0 ? 0 : ((local % linePeriod[el._line]) - el._pos * DUR * OVERLAP) / DUR;
+      const a = k <= 0 || k >= 1 ? 0 : ease(k) * 90;   // 90도 돌면 옆면이 앞면과 똑같아서 0도로 바로 이어짐
+      if (a !== (el._cube || 0)) { el._cube = a; paint(el); }
+    });
+    raf = requestAnimationFrame(step);
+  };
+  return {
+    wake(){
+      if (isOpen && mode === 2) { if (!raf) { about.classList.add("cube"); prepare(); t0 = performance.now(); raf = requestAnimationFrame(step); } }
+      else if (raf || about.classList.contains("cube")) { cancelAnimationFrame(raf); raf = 0; reset(); about.classList.remove("cube"); }
+    },
+    off(){ cancelAnimationFrame(raf); raf = 0; reset(); about.classList.remove("cube"); }
+  };
+})();
+
 const openAbout = () => {
   stopAll(); isOpen = true; nameLine.style.transition = "";
   dots.start();
@@ -351,7 +577,7 @@ const openAbout = () => {
 const OUT = 450;   // 닫을 때 내용이 한꺼번에 사라지는 시간
 const closeAbout = () => {
   stopAll(); isOpen = false; nameLine.style.transition = "";
-  dots.stop();
+  dots.stop(); dodge.off(); gaze.off(); cube.off(); liquid.off();
   // 1) 내용이 모두 같이 점·선이 되며 사라짐
   leaves.forEach(l => { if (l._shown) decode(l, l.dataset.t, "out", null, OUT); l._shown = false; });
   // 2) 다 사라진 뒤 MEMINSEO가 제자리로 내려오고, 아래 두 줄이 차례로 돌아옴
